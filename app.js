@@ -70,7 +70,10 @@
     const start = $("start").value ? new Date($("start").value + "T00:00:00") : null;
     const series = start ? rawSeries.filter((r) => r.date >= start) : rawSeries;
     const table = S.buildTable(series, opts);
-    if (table.rows.length < opts.trendWindow + 2) return fail("Not enough rows for the chosen windows.");
+    if (table.rows.length < opts.trendWindow + 2) {
+      $("results").hidden = true; $("empty").hidden = false; $("export").disabled = true;
+      return fail(start ? "Not enough data after the start date. Clear the start date to use all of it." : "Not enough rows for the chosen windows.");
+    }
     const grids = S.buildGrids(table);
     const seasonal = S.buildSeasonal(table, new Date());
     last = { table, grids, seasonal, opts };

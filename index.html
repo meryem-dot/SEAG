@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Seasonality Tool</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 </head>
@@ -55,7 +55,7 @@
           <label class="field">Trend window (rows)
             <input id="trendw" type="number" min="5" value="61">
           </label>
-          <label class="field">Start date (optional)
+          <label class="field">Only use data from (optional, leave empty for all)
             <input id="start" type="date">
           </label>
         </details>
@@ -114,9 +114,9 @@
       </div>
     </section>
   </main>
-  <footer class="foot">Seasonality tool v3 · runs entirely in your browser</footer>
+  <footer class="foot">Seasonality tool v4 · runs entirely in your browser</footer>
 
-  <script src="seasonality.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="seasonality.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
