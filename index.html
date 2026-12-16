@@ -26,7 +26,10 @@
         <label id="drop" class="drop">
           <input id="file" type="file" accept=".xlsx,.xls,.csv">
           <strong>Drop an Excel or CSV file</strong>
-          <span>or click to choose. Needs a <em>Date</em> column and a <em>Price</em> / <em>PX_LAST</em> column.</span>
+          <span>or click to choose. Dates with prices next to them. Several series side by side (Bloomberg layout) work too.</span>
+        </label>
+        <label class="field" id="serieswrap" hidden>Series in this file
+          <select id="series"></select>
         </label>
         <button id="sample" class="btn link">Try it with sample data</button>
         <p id="fileinfo" class="muted"></p>

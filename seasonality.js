@@ -157,6 +157,61 @@
     return out;
   }
 
+  /**
+   * Find every series in a sheet. Handles:
+   *  - one Date column + one Price/PX_LAST column (with headers), and
+   *  - Bloomberg-style side-by-side pairs: [date, value, date, value, ...] with the
+   *    series name above the value column (or above the date column).
+   * Returns [{name, rows:[{date, price}]}].
+   */
+  function parseSeries(aoa) {
+    const width = Math.max(0, ...aoa.slice(0, 50).map((r) => (r ? r.length : 0)));
+    // first row (within the top 20) that has a date followed by a number
+    let first = -1;
+    for (let i = 0; i < Math.min(aoa.length, 20) && first < 0; i++) {
+      const row = aoa[i] || [];
+      for (let c = 0; c + 1 < width; c++) if (toDate(row[c]) && toNumber(row[c + 1]) !== null) { first = i; break; }
+    }
+    if (first < 0) return [];
+    const dataRow = aoa[first] || [];
+    const pairs = [];
+    for (let c = 0; c + 1 < width; c++) {
+      if (toDate(dataRow[c]) && toNumber(dataRow[c + 1]) !== null) { pairs.push(c); c++; }
+    }
+    // name: look upwards from the data row in the value column, then the date column
+    const nameFor = (c, k) => {
+      for (let i = first - 1; i >= 0; i--) {
+        const row = aoa[i] || [];
+        for (const cc of [c + 1, c]) {
+          const s = row[cc];
+          if (s != null && String(s).trim() && !/^(date|dates|px_last|price|close|last)$/i.test(String(s).trim())) return String(s).trim();
+        }
+      }
+      return pairs.length > 1 ? `Series ${k + 1}` : "Series";
+    };
+    const out = pairs.map((c, k) => {
+      const rows = [];
+      for (let i = first; i < aoa.length; i++) {
+        const row = aoa[i] || [];
+        const date = toDate(row[c]), price = toNumber(row[c + 1]);
+        if (date && price !== null) rows.push({ date, price });
+      }
+      return { name: nameFor(c, k), rows };
+    }).filter((s) => s.rows.length > 0);
+    if (!out.length) {
+      const rows = parseRows(aoa);
+      return rows.length ? [{ name: "Series", rows }] : [];
+    }
+    return out;
+  }
+
+  function toNumber(v) {
+    if (typeof v === "number") return isFinite(v) ? v : null;
+    if (typeof v !== "string" || !v.trim()) return null;
+    const x = parseFloat(v.replace(/,/g, ""));
+    return isFinite(x) && /^[\s+\-]?[\d.,]+(e[+\-]?\d+)?\s*$/i.test(v) ? x : null;
+  }
+
   function toDate(v) {
     if (v instanceof Date && !isNaN(v)) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
     if (typeof v === "number" && v > 20000 && v < 80000) {            // Excel serial date
@@ -173,7 +228,7 @@
     return isNaN(t) ? null : new Date(new Date(t).getFullYear(), new Date(t).getMonth(), new Date(t).getDate());
   }
 
-  const api = { DEFAULTS, buildTable, buildGrids, buildSeasonal, parseRows, toDate, dayOfYear };
+  const api = { DEFAULTS, buildTable, buildGrids, buildSeasonal, parseRows, parseSeries, toDate, dayOfYear };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Seasonality = api;
 })(typeof window !== "undefined" ? window : globalThis);

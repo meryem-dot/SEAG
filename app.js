@@ -19,20 +19,40 @@
         const wb = isCsv
           ? XLSX.read(new TextDecoder().decode(e.target.result), { type: "string", raw: true })
           : XLSX.read(new Uint8Array(e.target.result), { type: "array", cellDates: true });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null });
-        load(S.parseRows(aoa));
+        loadWorkbook(wb);
       } catch (err) { fail("Could not read that file: " + err.message); }
     };
     reader.readAsArrayBuffer(file);
   }
+  // Every series in every sheet: Date/Price columns, or side-by-side [date, value] pairs.
+  let allSeries = [];
+  function loadWorkbook(wb) {
+    allSeries = [];
+    wb.SheetNames.forEach((name) => {
+      const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
+      S.parseSeries(aoa).forEach((s) => allSeries.push({
+        name: wb.SheetNames.length > 1 && s.name.startsWith("Series") ? `${name} – ${s.name}` : s.name, rows: s.rows }));
+    });
+    if (!allSeries.length) return fail("No dates with prices were found. The sheet needs a date column with a number column right next to it.");
+    const sel = $("series");
+    sel.innerHTML = allSeries.map((s, i) => `<option value="${i}">${escapeHtml(s.name)} (${s.rows.length.toLocaleString()} rows)</option>`).join("");
+    $("serieswrap").hidden = allSeries.length < 2;
+    pick(0);
+  }
+  function pick(i) {
+    const s = allSeries[i];
+    $("ticker").value = s.name === "Series" ? fileName.replace(/\.(xlsx|xls|csv)$/i, "") : s.name;
+    load(s.rows);
+  }
   function load(series) {
-    if (!series.length) return fail("No rows with a date and a price were found. Check the file has Date and Price columns.");
+    if (!series.length) return fail("No rows with a date and a price were found.");
     rawSeries = series;
-    if (!$("ticker").value) $("ticker").value = fileName.replace(/\.(xlsx|xls|csv)$/i, "");
-    $("fileinfo").textContent = `${fileName}: ${series.length.toLocaleString()} rows loaded`;
+    $("fileinfo").textContent = allSeries.length > 1
+      ? `${fileName}: ${allSeries.length} series found, pick one above`
+      : `${fileName}: ${series.length.toLocaleString()} rows loaded`;
     run();
   }
+  function escapeHtml(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
   function fail(msg) { $("fileinfo").innerHTML = `<span class="err">${msg}</span>`; }
 
   // ---------- settings
@@ -66,7 +86,7 @@
     const r = t.rows, fmt = (d) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
     const usedTo = r[t.lastIndex].date;
     const items = [
-      ["Instrument", $("ticker").value || "-"],
+      ["Instrument", escapeHtml($("ticker").value || "-")],
       ["Data", `${fmt(r[r.length - 1].date)} → ${fmt(r[0].date)}`],
       ["Rows", r.length.toLocaleString()],
       ["Used in grids", `back to ${fmt(usedTo)}`],
@@ -204,8 +224,7 @@
     try {
       const res = await fetch("sample-data.csv");
       fileName = "sample-data.csv";
-      const wb = XLSX.read(await res.text(), { type: "string", raw: true });
-      load(S.parseRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true })));
+      loadWorkbook(XLSX.read(await res.text(), { type: "string", raw: true }));
       $("ticker").value = "Sample data (random walk)";
       run();
     } catch (err) { fail("Could not load the sample file."); }
@@ -213,6 +232,7 @@
   ["weight", "trend", "stdw", "trendw", "start"].forEach((id) => $(id).addEventListener("change", run));
   ["exclude", "ticker"].forEach((id) => $(id).addEventListener("input", debounce(run, 400)));
   $("export").addEventListener("click", exportXlsx);
+  $("series").addEventListener("change", (e) => pick(Number(e.target.value)));
   document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === b));
     document.querySelectorAll(".tabpane").forEach((p) => (p.hidden = p.id !== "tab-" + b.dataset.tab));

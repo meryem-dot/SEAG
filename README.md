@@ -24,10 +24,12 @@ Everything runs in your browser. The file you upload is never sent to a server.
 
 ## Input file
 
-- `.xlsx`, `.xls` or `.csv`. Only the first sheet is read.
-- One column named **Date**, and one price column named **Price**, **PX_LAST**, **Close**, **Last** or **Value**. If there are no headers, the first two columns are used.
+- `.xlsx`, `.xls` or `.csv`. Every sheet is read.
+- Two layouts work:
+  - **One series:** a date column with the price in the column right next to it, e.g. headers *Date* and *PX_LAST*.
+  - **Several series side by side (Bloomberg layout):** `date | value | date | value | ...`, with the series name in the header row above each pair (e.g. `2s5s10S`, `SPX`). Pick the series from the **Series in this file** drop-down.
 - Dates can be real Excel dates, `2026-10-27` or `27/10/2026`. Text dates are read day first.
-- Rows can be in any order. The tool sorts them newest first, like a Bloomberg `BDH` pull.
+- Rows can be in any order (oldest-first or newest-first). The tool sorts them newest first, like a Bloomberg `BDH` pull.
 
 A Bloomberg export works directly. For example, run `=BDH(ticker,"PX_LAST",start,end)` in Excel, save the result as `.xlsx` or `.csv`, and upload it.
 
