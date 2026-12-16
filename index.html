@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seasonality Tool</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Seasonality</h1>
+      <p class="sub">Upload a price history and see day-by-month seasonality, Z-scores, detrended accumulation and every year overlaid.</p>
+    </div>
+    <div class="top-actions">
+      <button id="export" class="btn ghost" disabled>Export results to Excel</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <section>
+        <h2>1. Data</h2>
+        <label id="drop" class="drop">
+          <input id="file" type="file" accept=".xlsx,.xls,.csv">
+          <strong>Drop an Excel or CSV file</strong>
+          <span>or click to choose. Needs a <em>Date</em> column and a <em>Price</em> / <em>PX_LAST</em> column.</span>
+        </label>
+        <button id="sample" class="btn link">Try it with sample data</button>
+        <p id="fileinfo" class="muted"></p>
+      </section>
+
+      <section>
+        <h2>2. Settings</h2>
+        <label class="field">Name / ticker
+          <input id="ticker" type="text" placeholder="e.g. eu051030 Curncy">
+        </label>
+        <label class="field">Weight
+          <select id="weight"><option value="1">1</option><option value="100">100</option></select>
+        </label>
+        <label class="field">Years to exclude
+          <input id="exclude" type="text" placeholder="e.g. 2022, 2020">
+        </label>
+        <label class="check"><input id="trend" type="checkbox" checked> Detrend (trend on)</label>
+        <details>
+          <summary>Advanced</summary>
+          <label class="field">Average / STD window (days)
+            <input id="stdw" type="number" min="5" value="22">
+          </label>
+          <label class="field">Trend window (rows)
+            <input id="trendw" type="number" min="5" value="61">
+          </label>
+          <label class="field">Start date (optional)
+            <input id="start" type="date">
+          </label>
+        </details>
+      </section>
+      <p class="privacy">Your file never leaves your browser. Nothing is uploaded to a server.</p>
+    </aside>
+
+    <section class="content">
+      <div id="empty" class="empty">
+        <h2>No data yet</h2>
+        <p>Upload a file with daily prices (newest or oldest first, either works) to build the tool.</p>
+      </div>
+
+      <div id="results" hidden>
+        <div class="stats" id="stats"></div>
+
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-tab="chart">Seasonal chart</button>
+          <button class="tab" data-tab="accum">Accumulation</button>
+          <button class="tab" data-tab="zscore">Z-score</button>
+          <button class="tab" data-tab="detail">Averages &amp; count</button>
+          <button class="tab" data-tab="data">Data</button>
+        </nav>
+
+        <div class="tabpane" id="tab-chart">
+          <div class="card">
+            <h3>Cumulative change since 1 January, every year</h3>
+            <p class="muted">Each colour is a year (click a year in the legend to hide it, double-click to isolate it). Black = mean of full years, shaded band = mean ± 1 std, red = current year.</p>
+            <div id="chart" class="chart"></div>
+          </div>
+        </div>
+        <div class="tabpane" id="tab-accum" hidden>
+          <div class="grid2">
+            <div class="card"><h3>Yearly accumulation</h3><div id="g-yearly"></div></div>
+            <div class="card"><h3>Monthly accumulation</h3><div id="g-monthly"></div></div>
+          </div>
+          <div class="card"><h3>Average detrend scaled</h3><div id="g-avgscaled"></div></div>
+        </div>
+        <div class="tabpane" id="tab-zscore" hidden>
+          <div class="grid2">
+            <div class="card"><h3>Z-score scaled</h3><div id="g-zscaled"></div></div>
+            <div class="card"><h3>Z-score scaled (from STD)</h3><div id="g-zscaledstd"></div></div>
+          </div>
+        </div>
+        <div class="tabpane" id="tab-detail" hidden>
+          <div class="grid2">
+            <div class="card"><h3>Average Z</h3><div id="g-avgz"></div></div>
+            <div class="card"><h3>Average STD</h3><div id="g-avgstd"></div></div>
+            <div class="card"><h3>Average detrended change</h3><div id="g-avgdet"></div></div>
+            <div class="card"><h3>Count of observations</h3><div id="g-count"></div></div>
+          </div>
+        </div>
+        <div class="tabpane" id="tab-data" hidden>
+          <div class="card"><h3>Data table <span class="muted" id="datanote"></span></h3><div id="datatable" class="scroll"></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">Seasonality tool · runs entirely in your browser</footer>
+
+  <script src="seasonality.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
